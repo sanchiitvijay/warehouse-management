@@ -15,4 +15,6 @@ public interface WarehouseRepository extends JpaRepository<Warehouse, UUID> {
 
     @Query("SELECT w FROM Warehouse w where w.location LIKE %:location%")
     List<Warehouse> searchWarehouse(@Param("location") String location);
+
+    Warehouse getWarehousesById(UUID id);
 }
