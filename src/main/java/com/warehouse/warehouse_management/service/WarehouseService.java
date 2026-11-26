@@ -58,8 +58,8 @@ public class WarehouseService {
         return modelMapper.map(warehouse, WarehouseDto.class);
     }
 
-    public List<WarehouseDto> searchWarehouses (String name) {
-        List<WarehouseDto> warehouses= warehouseRepository.searchWarehouse(name)
+    public List<WarehouseDto> searchWarehouses (String location) {
+        List<WarehouseDto> warehouses= warehouseRepository.searchWarehouse(location)
                 .stream()
                 .map(warehouse -> modelMapper.map(warehouse, WarehouseDto.class))
                 .toList();

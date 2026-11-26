@@ -10,6 +10,7 @@ import com.warehouse.warehouse_management.repository.InventoryRepository;
 import com.warehouse.warehouse_management.repository.ProductRepository;
 import com.warehouse.warehouse_management.repository.StockMovementRepository;
 import com.warehouse.warehouse_management.repository.WarehouseRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,9 @@ public class StockMovementService {
     private final ModelMapper modelMapper;
 
     public StockMovementDto receiveStock(StockMovementDto dto) {
+        if(dto.getQuantity() < 0) {
+            throw new RuntimeException("Quantity should not be negative");
+        }
         Product product = productRepository.getProductById(dto.getProductId());
         Warehouse dest = warehouseRepository.getWarehousesById(dto.getDestinationWarehouseId());
         addStock(product, dest, dto.getQuantity());
@@ -34,13 +38,23 @@ public class StockMovementService {
     }
 
     public StockMovementDto dispatchStock(StockMovementDto dto) {
+        if(dto.getQuantity() < 0) {
+            throw new RuntimeException("Quantity should not be negative");
+        }
         Product product = productRepository.getProductById(dto.getProductId());
         Warehouse src = warehouseRepository.getWarehousesById(dto.getSourceWarehouseId());
         removeStock(product, src, dto.getQuantity());
         return saveMovement(dto, product,src, null, StockMovementType.OUTWARD);
     }
 
+    @Transactional
     public StockMovementDto transferStock(StockMovementDto dto) {
+        if(dto.getQuantity() < 0) {
+            throw new RuntimeException("Quantity should not be negative");
+        }
+        if(dto.getDestinationWarehouseId() == dto.getSourceWarehouseId()) {
+            throw new RuntimeException("Movement within same warehouse");
+        }
         Product product = productRepository.getProductById(dto.getProductId());
         Warehouse src = warehouseRepository.getWarehousesById(dto.getSourceWarehouseId());
         Warehouse dest = warehouseRepository.getWarehousesById(dto.getDestinationWarehouseId());
@@ -50,6 +64,9 @@ public class StockMovementService {
     }
 
     public StockMovementDto adjustStock(StockMovementDto dto) {
+        if(dto.getQuantity() < 0) {
+            throw new RuntimeException("Quantity should not be negative");
+        }
         Product product = productRepository.getProductById(dto.getProductId());
         Warehouse src = warehouseRepository.getWarehousesById(dto.getSourceWarehouseId());
         setStock(product, src, dto.getQuantity());
@@ -85,16 +102,6 @@ public class StockMovementService {
     }
 
     //helper
-    private Product getProduct(UUID id) {
-        return productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product Not Found"));
-    }
-
-    private Warehouse getWarehouse(UUID id) {
-        if (id == null) throw new RuntimeException("Warehouse is required");
-        return warehouseRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Warehouse Not Found"));
-    }
 
     private void addStock(Product product, Warehouse warehouse, int qty) {
         Inventory inv = findOrCreate(product, warehouse);
@@ -107,6 +114,9 @@ public class StockMovementService {
                 .findByProductIdAndWarehouseId(product.getId(), warehouse.getId())
                 .orElseThrow(() -> new RuntimeException("Insufficient stock"));
         int remaining = inv.getQuantity() - qty;
+        if(remaining < 0) {
+            throw new RuntimeException(("Insuficient Stock"));
+        }
         inv.setQuantity(remaining);
         inventoryRepository.save(inv);
     }

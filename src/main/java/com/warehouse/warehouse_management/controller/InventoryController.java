@@ -56,7 +56,7 @@ public class InventoryController {
     }
 
     @GetMapping("/product/{productId}")
-    public ResponseEntity<List<InventoryDto>> getInventoriesbyProductId (
+    public ResponseEntity<List<InventoryDto>> getInventoriesByProductId (
             @PathVariable UUID productId
     ) {
         return ResponseEntity.ok(inventoryService.getInventoriesbyProductId(productId));
